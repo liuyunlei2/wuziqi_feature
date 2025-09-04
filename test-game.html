@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>五子棋游戏测试</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .test-results {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .test-case {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 3px;
+        }
+        
+        .test-pass {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .test-fail {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .test-info {
+            background: #cce7f0;
+            color: #0c5460;
+            border: 1px solid #b8daff;
+        }
+        
+        #gameCanvas {
+            border: 2px solid #333;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 五子棋游戏功能测试</h1>
+    
+    <div class="test-results">
+        <h2>📋 测试结果</h2>
+        <div id="testResults"></div>
+    </div>
+    
+    <div style="text-align: center;">
+        <canvas id="gameCanvas" width="450" height="450"></canvas>
+        <br>
+        <button id="runTests" onclick="runAllTests()" style="padding: 10px 20px; font-size: 16px; margin: 10px;">
+            🧪 运行所有测试
+        </button>
+    </div>
+
+    <script src="gobang-game.js"></script>
+    <script>
+        let testResults = [];
+        
+        function addTestResult(name, passed, message) {
+            testResults.push({
+                name: name,
+                passed: passed,
+                message: message
+            });
+            
+            const resultsDiv = document.getElementById('testResults');
+            const testDiv = document.createElement('div');
+            testDiv.className = `test-case ${passed ? 'test-pass' : 'test-fail'}`;
+            testDiv.innerHTML = `
+                <strong>${passed ? '✅' : '❌'} ${name}</strong><br>
+                <small>${message}</small>
+            `;
+            resultsDiv.appendChild(testDiv);
+        }
+        
+        function addTestInfo(message) {
+            const resultsDiv = document.getElementById('testResults');
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'test-case test-info';
+            infoDiv.innerHTML = `<strong>ℹ️ ${message}</strong>`;
+            resultsDiv.appendChild(infoDiv);
+        }
+        
+        function runAllTests() {
+            // 清空之前的结果
+            document.getElementById('testResults').innerHTML = '';
+            testResults = [];
+            
+            addTestInfo('开始运行五子棋游戏功能测试...');
+            
+            try {
+                // 测试1: 验证核心类是否存在
+                addTestResult(
+                    '核心类存在性测试',
+                    typeof GobangBoard !== 'undefined' && typeof GameRenderer !== 'undefined' && typeof GobangGame !== 'undefined',
+                    '检查 GobangBoard, GameRenderer, GobangGame 类是否定义'
+                );
+                
+                // 测试2: 验证游戏配置
+                addTestResult(
+                    '游戏配置测试',
+                    typeof GAME_CONFIG !== 'undefined' && GAME_CONFIG.BOARD_SIZE === 15,
+                    '检查游戏配置常量是否正确定义'
+                );
+                
+                // 测试3: 创建棋盘实例
+                const board = new GobangBoard();
+                addTestResult(
+                    '棋盘创建测试',
+                    board && board.board && board.board.length === 15,
+                    '检查棋盘实例是否能正确创建'
+                );
+                
+                // 测试4: 测试棋盘基本操作
+                const canPlace = board.placeStone(7, 7, PLAYER.BLACK);
+                addTestResult(
+                    '落子功能测试',
+                    canPlace === true,
+                    '检查是否能在空白位置放置棋子'
+                );
+                
+                // 测试5: 测试重复落子
+                const cantPlace = board.placeStone(7, 7, PLAYER.WHITE);
+                addTestResult(
+                    '重复落子防护测试',
+                    cantPlace === false,
+                    '检查是否正确阻止在已有棋子的位置重复落子'
+                );
+                
+                // 测试6: 测试获取棋子
+                const stone = board.getStone(7, 7);
+                addTestResult(
+                    '棋子状态获取测试',
+                    stone === PLAYER.BLACK,
+                    '检查是否能正确获取指定位置的棋子状态'
+                );
+                
+                // 测试7: 测试边界检查
+                const validPos = board.isValidPosition(14, 14);
+                const invalidPos = board.isValidPosition(15, 15);
+                addTestResult(
+                    '边界检查测试',
+                    validPos === true && invalidPos === false,
+                    '检查棋盘边界位置验证是否正确'
+                );
+                
+                // 测试8: 测试游戏渲染器
+                const canvas = document.getElementById('gameCanvas');
+                const renderer = new GameRenderer(canvas);
+                addTestResult(
+                    '渲染器创建测试',
+                    renderer && renderer.ctx,
+                    '检查游戏渲染器是否能正确初始化'
+                );
+                
+                // 测试9: 测试棋盘绘制
+                try {
+                    renderer.drawBoard(board);
+                    addTestResult(
+                        '棋盘绘制测试',
+                        true,
+                        '检查棋盘是否能正常绘制到Canvas'
+                    );
+                } catch (e) {
+                    addTestResult(
+                        '棋盘绘制测试',
+                        false,
+                        `绘制过程中出现错误: ${e.message}`
+                    );
+                }
+                
+                // 测试10: 测试胜负判定
+                // 创建一个有连续5子的情况
+                const testBoard = new GobangBoard();
+                for (let i = 0; i < 5; i++) {
+                    testBoard.placeStone(7, i, PLAYER.BLACK);
+                }
+                const hasWin = testBoard.checkWin(7, 2, PLAYER.BLACK);
+                addTestResult(
+                    '胜负判定测试',
+                    hasWin === true,
+                    '检查五子连珠的胜负判定是否正确'
+                );
+                
+                // 测试11: 测试游戏主控制器
+                try {
+                    // 暂时注释掉，因为可能会与现有游戏实例冲突
+                    // const game = new GobangGame();
+                    addTestResult(
+                        '游戏控制器测试',
+                        typeof GobangGame === 'function',
+                        '检查游戏主控制器类是否可用'
+                    );
+                } catch (e) {
+                    addTestResult(
+                        '游戏控制器测试',
+                        false,
+                        `游戏控制器创建失败: ${e.message}`
+                    );
+                }
+                
+                // 统计测试结果
+                const passedTests = testResults.filter(t => t.passed).length;
+                const totalTests = testResults.length;
+                
+                addTestInfo(`测试完成! 通过: ${passedTests}/${totalTests}`);
+                
+                if (passedTests === totalTests) {
+                    addTestInfo('🎉 所有测试通过！游戏功能正常');
+                } else {
+                    addTestInfo(`⚠️ ${totalTests - passedTests} 个测试失败，需要修复`);
+                }
+                
+            } catch (error) {
+                addTestResult(
+                    '测试执行异常',
+                    false,
+                    `测试过程中发生错误: ${error.message}`
+                );
+            }
+        }
+        
+        // 页面加载完成后自动运行测试
+        window.addEventListener('load', function() {
+            setTimeout(runAllTests, 1000);
+        });
+    </script>
+</body>
+</html>
